@@ -1,0 +1,10 @@
+const loadPdf=require('./loadpdf');const {preparePages}=require('../core/p2p_prep');const {inferLayout}=require('../core/p2p_match');
+const f=process.argv[2];const dpi=+process.argv[3]||100;const first=process.argv[4]?+process.argv[4]:undefined,last=process.argv[5]?+process.argv[5]:undefined;
+let t=Date.now();const pages=loadPdf(f,dpi,first,last);console.log('pages',pages.length,pages[0].w+'x'+pages[0].h,'render',Date.now()-t,'ms');
+t=Date.now();const pr=preparePages(pages);console.log('frame',JSON.stringify(pr.frameConsensus),'prep',Date.now()-t,'ms');
+t=Date.now();const r=inferLayout(pr);console.log('infer',Date.now()-t,'ms');
+const off=first||1,mmv=25.4/dpi;
+console.log('ok',r.ok,'conf',r.confidence.toFixed(2),'margin',r.margin.toFixed(2),'ow mm H/V',(r.overlapPx.H*mmv).toFixed(1),(r.overlapPx.V*mmv).toFixed(1),'strong/evid/wrong/adj',r.best.strong,r.best.evid,r.best.wrong,r.best.adj);
+console.log('grid',r.grid.rows+'x'+r.grid.cols,r.best.h.colMajor?'col-major':'row-major','excluded',r.excluded.map(i=>i+off));
+for(const row of r.grid.cells)console.log(row.map(x=>x<0?'--':String(x+off).padStart(2)).join(' '));
+console.log('top hyps',r.hyps.map(e=>`${e.h.rows}x${e.h.cols}${e.h.colMajor?'c':'r'}L${e.h.lead}T${e.h.trail}=${e.total.toFixed(1)}`).join(' | '));

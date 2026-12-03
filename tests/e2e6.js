@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');
+(async()=>{const br=await chromium.launch();const ctx=await br.newContext({viewport:{width:844,height:390},deviceScaleFactor:1});const pg=await ctx.newPage();
+const logs=[];pg.on('console',m=>{if(m.type()==='error')logs.push(m.text().slice(0,160))});pg.on('pageerror',e=>logs.push('PAGEERR '+e.message));
+await pg.goto('http://localhost:8765/#/pages/index/index');await pg.waitForTimeout(1200);
+await pg.locator('.tool').nth(2).click();await pg.waitForTimeout(800);await pg.screenshot({path:'/tmp/shots/j1.png'});
+let [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('.pick')]);console.log('accept attr:',await fc.element().getAttribute('accept'));await fc.setFiles('/tmp/kid.pdf');await pg.waitForTimeout(2500);
+console.log('after multipage pdf, import still shown:',await pg.locator('.pick').count(),'toast:',await pg.locator('.uni-toast, uni-toast').count());await pg.screenshot({path:'/tmp/shots/j2.png'});
+[fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('.pick')]);await fc.setFiles('/tmp/banana.plt');await pg.waitForSelector('text=确认并投影',{timeout:60000});console.log('plt loaded ok');await pg.screenshot({path:'/tmp/shots/j3.png'});
+await pg.locator('text=确认并投影').click();await pg.waitForTimeout(800);console.log((await pg.locator('.panel').first().innerText()).replace(/\n/g,' ').slice(0,80));
+console.log(logs.slice(0,4).join('\n'));await br.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

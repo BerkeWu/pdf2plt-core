@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');
+(async()=>{const br=await chromium.launch();const ctx=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,acceptDownloads:true});const pg=await ctx.newPage();
+const logs=[];pg.on('console',m=>{if(m.type()==='error')logs.push(m.text().slice(0,160))});pg.on('pageerror',e=>logs.push('PAGEERR '+e.message));
+await pg.goto('http://localhost:8765/#/pages/pdf2plt/index');await pg.waitForTimeout(1200);
+const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('.pick')]);await fc.setFiles(process.argv[2]);
+const t0=Date.now();await pg.waitForSelector('text=拼接设置',{timeout:240000});console.log('grid visible after',Date.now()-t0,'ms');
+await pg.waitForTimeout(500);await pg.screenshot({path:'/tmp/shots/p1.png'});
+await pg.waitForSelector('text=预览完整纸样',{timeout:240000});console.log('analysis done after',Date.now()-t0,'ms');await pg.screenshot({path:'/tmp/shots/p2.png'});
+await pg.locator('text=预览完整纸样').click();await pg.waitForSelector('text=完整纸样预览',{timeout:300000});console.log('preview after',Date.now()-t0);
+await pg.locator('text=生成 PLT').click();await pg.waitForSelector('text=PLT 已生成');await pg.screenshot({path:'/tmp/shots/p3.png'});
+await pg.locator('text=保存文件').click();await pg.waitForTimeout(500);
+await pg.locator('text=转为其他规格PDF').click();await pg.waitForTimeout(1500);console.log('plt2pdf has file:',(await pg.evaluate(()=>document.body.innerText)).includes('下一步'));await pg.screenshot({path:'/tmp/shots/p4.png'});
+console.log(logs.slice(0,4).join('\n'));await br.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

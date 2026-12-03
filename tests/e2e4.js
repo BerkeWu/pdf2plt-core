@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');
+(async()=>{const br=await chromium.launch();const ctx=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,acceptDownloads:true});const pg=await ctx.newPage();
+const logs=[];pg.on('console',m=>{if(m.type()==='error')logs.push(m.text().slice(0,160))});pg.on('pageerror',e=>logs.push('PAGEERR '+e.message));
+await pg.goto('http://localhost:8765/#/pages/index/index');await pg.waitForTimeout(1500);await pg.screenshot({path:'/tmp/shots/h1.png'});
+await pg.locator('.tool.main').click();await pg.waitForTimeout(800);
+const [fc]=await Promise.all([pg.waitForEvent('filechooser'),pg.click('.pick')]);await fc.setFiles('/tmp/banana.plt');await pg.waitForTimeout(1800);
+await pg.locator('text=下一步：排版').click();await pg.waitForTimeout(1200);
+await pg.locator('text=返回框选').click();await pg.waitForTimeout(800);
+console.log('canvas after back:',await pg.locator('canvas').count(),'file name shown:',(await pg.evaluate(()=>document.body.innerText)).includes('banana'));await pg.screenshot({path:'/tmp/shots/h2.png'});
+await pg.locator('text=下一步：排版').click();await pg.waitForTimeout(1200);await pg.locator('text=查看分页预览').click();await pg.waitForTimeout(2500);
+await pg.locator('text=生成 PDF').click();await pg.waitForSelector('text=PDF 已生成',{timeout:120000});await pg.waitForTimeout(500);await pg.screenshot({path:'/tmp/shots/h3.png'});
+await pg.locator('text=保存文件').first().click();await pg.waitForTimeout(800);
+await pg.locator('text=回首页').click();await pg.waitForTimeout(1200);await pg.screenshot({path:'/tmp/shots/h4.png'});
+console.log('recent has file:',(await pg.evaluate(()=>document.body.innerText)).includes('好样纸样_banana')||(await pg.evaluate(()=>document.body.innerText)).includes('banana'));
+console.log(logs.slice(0,5).join('\n'));await br.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

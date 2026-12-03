@@ -41,7 +41,8 @@ bool renderPdf(const QString& path, std::vector<PageImage>& out, QString* err, c
     if (doc.load(path) != QPdfDocument::Error::None) { if (err) *err = QStringLiteral("无法打开 PDF"); return false; }
     const int n = doc.pageCount(); std::vector<std::pair<double, double>> sizes;
     for (int i = 0; i < n; i++) { const QSizeF s = doc.pagePointSize(i); sizes.push_back({s.width(), s.height()}); }
-    const int dpi = chooseDpi(sizes);
+    static const int maxDpi = qEnvironmentVariableIsSet("P2P_MAXDPI") ? qgetenv("P2P_MAXDPI").toInt() : 200; static const double budget = qEnvironmentVariableIsSet("P2P_BUDGET") ? qgetenv("P2P_BUDGET").toDouble() : 160e6;
+    const int dpi = chooseDpi(sizes, maxDpi, budget);
     out.clear(); out.reserve(n);
     for (int i = 0; i < n; i++) {
         const double sc = dpi / 72.0; const int w = (int)std::ceil(sizes[i].first * sc), h = (int)std::ceil(sizes[i].second * sc);
